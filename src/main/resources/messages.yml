@@ -17,6 +17,9 @@
 protection-denied:
   text: "<#C27B6B>You cannot build here."
   display: action_bar
+patina-not-supported:
+  text: "<#D89B6A>The Verdigris Can can't weather that block."
+  display: action_bar
 no-placeable-blocks:
   text: "<#D89B6A>No placeable blocks in <#FCD472><feed_source><#D89B6A>."
   display: action_bar

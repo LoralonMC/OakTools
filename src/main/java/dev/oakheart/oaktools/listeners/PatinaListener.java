@@ -7,6 +7,7 @@ import dev.oakheart.oaktools.util.SoundUtil;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.block.Block;
+import org.bukkit.block.TileState;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -86,6 +87,15 @@ public class PatinaListener implements Listener {
             // Nothing to do. Cancel anyway so the click never falls through to a
             // vanilla interaction (opening a copper door, toggling a bulb).
             plugin.debug("[Patina Debug] " + current + " has no further stage");
+            event.setCancelled(true);
+            return;
+        }
+
+        // A block with a block entity (copper chest, copper golem statue) can't be swapped by
+        // setBlockData: CraftBukkit drops the old block entity without spilling it, so a chest's
+        // contents were deleted. Weathering those is left to vanilla, which carries them across.
+        if (block.getState(false) instanceof TileState) {
+            plugin.getMessageManager().send(player, "patina-not-supported");
             event.setCancelled(true);
             return;
         }

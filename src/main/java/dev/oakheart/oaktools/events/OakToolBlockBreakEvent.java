@@ -12,7 +12,7 @@ import org.jetbrains.annotations.NotNull;
  * Called once per EXTRA block removed by a multi-block OakTools operation
  * (Lumberjack fell, Vein Miner, Excavator) - the cascade blocks that
  * BreakingAnimationManager clears directly and which therefore never fire a
- * BlockBreakEvent. Purely informational, not cancellable, fired right after the
+ * real BlockBreakEvent (only protection probes, as {@link ProbeBlockBreakEvent}). Purely informational, not cancellable, fired right after the
  * block is broken, so downstream systems (e.g. quest objectives) can credit a
  * whole tree / vein / dig the same as breaking each block by hand.
  *

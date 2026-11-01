@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
 /**
  * Called once per crop harvested by the Sickle, including the radius crops that
  * are cleared directly (setType/replant) and therefore never fire a
- * BlockBreakEvent. Purely informational - fired after the harvest, not
+ * real BlockBreakEvent (only protection probes, as {@link ProbeBlockBreakEvent}). Purely informational - fired after the harvest, not
  * cancellable - so downstream systems (e.g. quest objectives) can credit a
  * sickle sweep the same as a hand harvest.
  *

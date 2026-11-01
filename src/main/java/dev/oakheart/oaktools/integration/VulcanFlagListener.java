@@ -10,11 +10,11 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
 
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Cancels Vulcan flags that were caused by OakTools' own protection probes.
@@ -42,7 +42,8 @@ public class VulcanFlagListener implements Listener {
     private static final long PUNISH_COVER_MILLIS = 30_000L;
 
     private final OakTools plugin;
-    private final Map<UUID, Long> lastSuppressedAt = new HashMap<>();
+    // Vulcan raises flag and punish events on its own worker threads.
+    private final Map<UUID, Long> lastSuppressedAt = new ConcurrentHashMap<>();
 
     public VulcanFlagListener(OakTools plugin) {
         this.plugin = plugin;

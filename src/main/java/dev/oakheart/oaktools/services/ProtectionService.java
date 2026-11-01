@@ -1,6 +1,8 @@
 package dev.oakheart.oaktools.services;
 
 import dev.oakheart.oaktools.OakTools;
+import dev.oakheart.oaktools.events.ProbeBlockBreakEvent;
+import dev.oakheart.oaktools.events.ProbeBlockPlaceEvent;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
@@ -12,9 +14,9 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ProtectionService implements Listener {
 
@@ -32,8 +34,9 @@ public class ProtectionService implements Listener {
     // click probes up to max-blocks positions, so packet-rate anticheat checks
     // that count BlockPlace/BlockBreak events see a burst that no human could
     // produce by hand. VulcanFlagListener uses this to tell those false
-    // positives apart from real fast-place/fast-break. Main-thread only.
-    private final Map<UUID, Long> lastProbeAt = new HashMap<>();
+    // positives apart from real fast-place/fast-break. Written on the main
+    // thread, read from Vulcan's worker threads, hence concurrent.
+    private final Map<UUID, Long> lastProbeAt = new ConcurrentHashMap<>();
 
     public ProtectionService(OakTools plugin) {
         this.plugin = plugin;
@@ -79,7 +82,7 @@ public class ProtectionService implements Listener {
 
         plugin.debug("[Protection Debug] Creating fake BlockPlaceEvent with canBuild=false");
 
-        BlockPlaceEvent fakeEvent = new BlockPlaceEvent(
+        BlockPlaceEvent fakeEvent = new ProbeBlockPlaceEvent(
                 block,
                 block.getState(),
                 block.getRelative(BlockFace.DOWN),
@@ -115,7 +118,9 @@ public class ProtectionService implements Listener {
             return true;
         }
 
-        BlockBreakEvent fakeEvent = new BlockBreakEvent(block, player);
+        // A marker subclass, so break counters elsewhere (OakQuests objectives) can tell a
+        // probe from a break. A plain BlockBreakEvent here credited each cascaded block 2-3x.
+        BlockBreakEvent fakeEvent = new ProbeBlockBreakEvent(block, player);
         firingProbe = true;
         lastProbeAt.put(player.getUniqueId(), System.currentTimeMillis());
         try {

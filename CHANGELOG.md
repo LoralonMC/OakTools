@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-11-01
+
+### Added
+
+- `ProbeBlockBreakEvent` and `ProbeBlockPlaceEvent` (`dev.oakheart.oaktools.events`). Protection
+  probes are now fired as these marker subclasses, so a listener that counts breaks or places can
+  skip them. They share the base events' handler lists, so protection plugins answer them as before.
+- `patina-not-supported` message.
+
+### Fixed
+
+- The Verdigris Can on a copper chest deleted the chest's contents: swapping the block dropped its
+  block entity without spilling it. Blocks with a block entity (copper chests, copper golem
+  statues) are now refused.
+- Protection probes were plain `BlockBreakEvent`s, so OakQuests counted every block an Excavator,
+  Vein Miner or Lumberjack probed (2-3x per cascaded block) and every sickle radius crop twice.
+  OakQuests 0.26.0 skips the marker events.
+- Probe markers are read from Vulcan's worker threads; they are now kept in concurrent maps.
+
 ## [2.5.0] - 2026-10-24
 
 ### Added
