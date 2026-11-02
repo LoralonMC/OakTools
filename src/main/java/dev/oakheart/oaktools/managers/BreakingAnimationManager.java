@@ -65,10 +65,24 @@ public class BreakingAnimationManager implements Listener {
         tickTask = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 1L, 1L);
     }
 
+    /**
+     * Stops every operation. Called from onDisable: each running operation's accumulated overflow
+     * (drops that did not fit the inventory) goes back to its player synchronously, inventory then
+     * ground. Clearing the operations without that lost the drops of any area operation running
+     * at a shutdown or plugin disable.
+     */
     public void stop() {
         if (tickTask != null) {
             tickTask.cancel();
             tickTask = null;
+        }
+        for (var entry : activeOperations.entrySet()) {
+            BreakingOperation op = entry.getValue();
+            clearCrackAnimation(op);
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player != null && !op.accumulatedOverflow.isEmpty()) {
+                DropHandler.flushToPlayer(player, op.accumulatedOverflow);
+            }
         }
         activeOperations.clear();
         frozenBlocks.clear();

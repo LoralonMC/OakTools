@@ -62,6 +62,7 @@ public class OverflowHook {
     @SuppressWarnings("unchecked")
     public void sendToOverflow(Player player, ItemStack item, int amount) {
         if (!available || api == null || addOverflowItemMethod == null) {
+            fallback(player, item, amount, null);
             return;
         }
 
@@ -69,12 +70,50 @@ public class OverflowHook {
             CompletableFuture<?> future = (CompletableFuture<?>) addOverflowItemMethod.invoke(
                     api, player, item, amount, "OakTools");
             future.exceptionally(throwable -> {
-                plugin.getLogger().log(Level.WARNING,
-                        "Failed to send item to OakOverflow for " + player.getName(), (Throwable) throwable);
+                fallback(player, item, amount, (Throwable) throwable);
                 return null;
             });
         } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "Failed to invoke OakOverflow API", e);
+            fallback(player, item, amount, e);
         }
+    }
+
+    /**
+     * OakOverflow did not take the items: hand them back on the main thread (inventory, then the
+     * ground at the player). Only logging lost them. If that is impossible (the player left, or
+     * OakTools is disabling and can't schedule), the items are logged at SEVERE for staff.
+     */
+    private void fallback(Player player, ItemStack item, int amount, Throwable cause) {
+        ItemStack stack = item.clone();
+        stack.setAmount(amount);
+        Runnable giveBack = () -> {
+            if (player.isOnline()) {
+                for (ItemStack left : player.getInventory().addItem(stack).values()) {
+                    dev.oakheart.oaktools.util.DropHandler.dropStacks(player, left, left.getAmount());
+                }
+                plugin.getLogger().log(Level.WARNING, "OakOverflow did not take " + amount + "x "
+                        + stack.getType() + " for " + player.getName() + "; handed back instead", cause);
+            } else {
+                logLost(player, stack, cause);
+            }
+        };
+        if (Bukkit.isPrimaryThread()) {
+            giveBack.run();
+        } else if (plugin.isEnabled()) {
+            try {
+                Bukkit.getScheduler().runTask(plugin, giveBack);
+            } catch (IllegalStateException e) {
+                logLost(player, stack, cause);
+            }
+        } else {
+            logLost(player, stack, cause);
+        }
+    }
+
+    private void logLost(Player player, ItemStack stack, Throwable cause) {
+        plugin.getLogger().log(Level.SEVERE, "Could not deliver " + stack.getAmount() + "x " + stack.getType()
+                + " to " + player.getName() + " (OakOverflow failed and the player is unavailable). Item "
+                + "(base64) for staff: " + java.util.Base64.getEncoder()
+                .encodeToString(ItemStack.serializeItemsAsBytes(java.util.List.of(stack))), cause);
     }
 }

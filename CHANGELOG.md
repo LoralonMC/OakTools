@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.1] - 2026-11-02
+
+### Fixed
+- **Leftover drops of an area operation running at shutdown were lost.** A Lumberjack fell, vein or excavation still in progress when the server stopped (or OakTools was disabled) discarded the drops that had not fit the inventory. They now go back to the player before the plugin stops: inventory first, then the ground.
+- **A failed OakOverflow send lost the items.** When OakOverflow refused or failed to store an area operation's leftovers, they were only logged. They are now handed back to the player (inventory, then the ground), or logged with the item data for staff if the player has left.
+- **Leftover drops were merged by material alone**, so two different items of one material (named, or shulker boxes with different contents) became copies of the first. Only identical stacks merge now.
+- **Mending on OakTools tools over-charged merged XP orbs.** Besides blocking the XP spent on the repair, the plugin also shrank the orb, and merged orbs share one value, so every later orb in the stack was worth less, and a fully spent orb removed the whole stack. The orb is no longer touched; the repair costs exactly what it repairs. A single orb was already charged correctly.
+
 ## [2.6.0] - 2026-11-01
 
 ### Added

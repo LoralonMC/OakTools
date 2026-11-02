@@ -64,33 +64,62 @@ public class DropHandler {
     public static void flushOverflow(Player player, List<ItemStack> overflowItems, OverflowHook overflowHook) {
         if (overflowItems.isEmpty()) return;
 
-        // Merge stacks by material type
-        Map<Material, Integer> merged = new HashMap<>();
-        Map<Material, ItemStack> templates = new HashMap<>();
+        // Merge only stacks that are the same item. Merging by material alone turned two different
+        // items of one material (two named, or two shulker boxes with different contents) into
+        // copies of the first.
+        List<ItemStack> templates = new ArrayList<>();
+        List<Integer> totals = new ArrayList<>();
         for (ItemStack item : overflowItems) {
-            merged.merge(item.getType(), item.getAmount(), Integer::sum);
-            templates.putIfAbsent(item.getType(), item);
+            int index = -1;
+            for (int i = 0; i < templates.size(); i++) {
+                if (templates.get(i).isSimilar(item)) {
+                    index = i;
+                    break;
+                }
+            }
+            if (index < 0) {
+                templates.add(item);
+                totals.add(item.getAmount());
+            } else {
+                totals.set(index, totals.get(index) + item.getAmount());
+            }
         }
 
-        for (var entry : merged.entrySet()) {
-            Material material = entry.getKey();
-            int totalAmount = entry.getValue();
-            ItemStack template = templates.get(material);
-
+        for (int i = 0; i < templates.size(); i++) {
+            ItemStack template = templates.get(i);
+            int totalAmount = totals.get(i);
             if (overflowHook != null && overflowHook.isAvailable()) {
                 ItemStack overflowItem = template.clone();
                 overflowItem.setAmount(totalAmount);
                 overflowHook.sendToOverflow(player, overflowItem, totalAmount);
             } else {
-                // Drop in full stacks
-                while (totalAmount > 0) {
-                    ItemStack drop = template.clone();
-                    int stackSize = Math.min(totalAmount, material.getMaxStackSize());
-                    drop.setAmount(stackSize);
-                    player.getWorld().dropItemNaturally(player.getLocation(), drop);
-                    totalAmount -= stackSize;
-                }
+                dropStacks(player, template, totalAmount);
             }
+        }
+    }
+
+    /**
+     * Hands overflow back synchronously, for a plugin that is disabling: inventory, then the
+     * ground at the player. OakOverflow is not used here, since it may be disabling too and its
+     * write would not complete.
+     */
+    public static void flushToPlayer(Player player, List<ItemStack> overflowItems) {
+        for (ItemStack item : overflowItems) {
+            for (ItemStack left : player.getInventory().addItem(item.clone()).values()) {
+                dropStacks(player, left, left.getAmount());
+            }
+        }
+    }
+
+    /** Drops {@code totalAmount} of {@code template} at the player, in stacks of its max size. */
+    public static void dropStacks(Player player, ItemStack template, int totalAmount) {
+        int max = Math.max(1, template.getMaxStackSize());
+        while (totalAmount > 0) {
+            ItemStack drop = template.clone();
+            int stackSize = Math.min(totalAmount, max);
+            drop.setAmount(stackSize);
+            player.getWorld().dropItemNaturally(player.getLocation(), drop);
+            totalAmount -= stackSize;
         }
     }
 

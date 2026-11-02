@@ -140,16 +140,12 @@ public class MendingListener implements Listener {
         // Update display (lore may show durability)
         plugin.getDisplayService().updateDisplay(item);
 
-        // Consume XP from the orb
-        int remainingXP = xpAmount - xpToConsume;
-        if (remainingXP > 0) {
-            orb.setExperience(remainingXP);
-        } else {
-            // No XP left, remove the orb completely
-            orb.remove();
-        }
-
-        // Cancel the event to prevent vanilla from also processing it
+        // Cancel the event to prevent vanilla from also processing it. The orb itself is left
+        // alone: with the event cancelled, Paper hands the orb's full value to the
+        // PlayerExpChangeEvent that follows in the same pickup (ExperienceOrb.playerTouch), and
+        // onExpChange blocks exactly xpToConsume of it. Shrinking or removing the orb here as well
+        // charged merged orbs again: a merged stack shares one value, so every later orb in it was
+        // worth less, and orb.remove() threw away the whole stack.
         event.setCancelled(true);
     }
 
