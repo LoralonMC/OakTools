@@ -38,6 +38,9 @@ wand-undo:
 wand-undo-empty:
   text: "<#C27B6B>Nothing to undo."
   display: action_bar
+wand-unsupported-block:
+  text: "<#D89B6A>The Builder's Wand can't extend that block."
+  display: action_bar
 gamemode-denied:
   text: "<#C27B6B>Tools cannot be used in this gamemode."
   display: action_bar

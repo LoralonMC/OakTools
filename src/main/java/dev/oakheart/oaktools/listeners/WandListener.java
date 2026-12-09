@@ -306,7 +306,7 @@ public class WandListener implements Listener {
 
         BlockFace clickedFace = event.getBlockFace();
         Material sourceMaterial = clickedBlock.getType();
-        BlockData sourceData = clickedBlock.getBlockData();
+        BlockData sourceData = InventoryUtil.sanitizeWandCopy(clickedBlock.getBlockData());
         int maxBlocks = plugin.getConfigManager().getWandMaxBlocks();
 
         // Resolve offhand override material
@@ -330,6 +330,15 @@ public class WandListener implements Listener {
             }
         }
 
+        // Without an override the wand copies the clicked block. Refuse anything that is one
+        // part of a larger structure (door, bed, tall plant) or holds a block entity (chest):
+        // copying it placed half doors and other blocks that cannot exist on their own.
+        if (overrideItem == null && !InventoryUtil.isWandSource(clickedBlock.getBlockData())) {
+            plugin.getMessageManager().send(player, "wand-unsupported-block");
+            event.setCancelled(true);
+            return;
+        }
+
         // A double slab is one Material but two slab items — copying its data
         // verbatim charges 1 slab per placed block that mines back into 2.
         // Extend double slabs as their single bottom form instead.
@@ -346,6 +355,12 @@ public class WandListener implements Listener {
             placements = WandPlacementCalculator.buildLinePlacement(
                     clickedBlock, clickedFace, sourceMaterial, maxBlocks, player, hand, item, plugin);
         }
+
+        // Skip positions where the block could not stand (a lantern or cactus with nothing
+        // to hold it): placing there regardless leaves it floating.
+        final BlockData survivalData = placeData;
+        placements = new ArrayList<>(placements);
+        placements.removeIf(target -> !target.canPlace(survivalData));
 
         if (placements.isEmpty()) {
             event.setCancelled(true);
@@ -450,7 +465,7 @@ public class WandListener implements Listener {
         int storageSize = inventory.getStorageContents().length;
         for (int i = 0; i < storageSize && remaining > 0; i++) {
             ItemStack slot = inventory.getItem(i);
-            if (slot != null && slot.getType() == material) {
+            if (InventoryUtil.isPlainBlockStack(slot, material)) {
                 if (slot.getAmount() > remaining) {
                     slot.setAmount(slot.getAmount() - remaining);
                     remaining = 0;

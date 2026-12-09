@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.2] - 2026-12-09
+
+### Fixed
+
+- **The Builder's Wand placed half doors, half beds and other blocks that cannot exist alone.**
+  With no block in the other hand the wand copies the clicked block, and nothing checked what
+  that block was: clicking one half of a door or bed placed that half by itself, clicking a
+  chest or other block-entity block placed one from a bare item (a filled shulker box came
+  out empty), and an extended piston was copied without its head. The wand now refuses
+  multi-part blocks, blocks with a block entity and the blocks already refused as a
+  held override, with the new `wand-unsupported-block` message and no preview. Trapdoors
+  still work.
+- Copied leaves are placed as player-placed (persistent) leaves instead of natural ones that
+  decay, and a copied piston is placed retracted.
+- The wand skips positions where the block could not stand (a hanging lantern or cactus with
+  nothing to hold it) instead of leaving it floating.
+- The wand spent custom items (ExecutableItems, Nexo) that share a vanilla block material as
+  plain blocks. Stacks carrying plugin data are no longer counted or consumed.
+
 ## [2.6.1] - 2026-11-02
 
 ### Fixed

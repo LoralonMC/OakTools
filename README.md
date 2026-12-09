@@ -34,6 +34,7 @@ An extension tool that places copies of existing blocks in bulk. Two placement m
 - Undo support with configurable history and expiry
 - Configurable max blocks per use (default: 64)
 - Consumes matching blocks from inventory (configurable per gamemode)
+- Refuses blocks that are part of a larger structure or hold a block entity (doors, beds, tall plants, chests, signs); trapdoors, slabs and stairs work
 
 ### Excavation Shovel
 Mines an area of shovel-mineable blocks (dirt, sand, gravel, etc.) on the clicked face.

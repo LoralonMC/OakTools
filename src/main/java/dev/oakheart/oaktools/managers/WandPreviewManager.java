@@ -166,6 +166,10 @@ public class WandPreviewManager implements Listener {
         ItemStack overrideItem = InventoryUtil.resolveOverrideBlock(player, wandInfo.hand, plugin.getConfigManager());
         if (overrideItem != null) {
             consumeMaterial = overrideItem.getType();
+        } else if (!InventoryUtil.isWandSource(targetBlock.getBlockData())) {
+            // The wand refuses to copy this block (door, bed, chest): show no preview
+            if (hasPreview) clearAndRemove(uuid);
+            return;
         }
 
         List<Block> placements;

@@ -3,7 +3,13 @@ package dev.oakheart.oaktools.util;
 import dev.oakheart.oaktools.config.ConfigManager;
 import dev.oakheart.oaktools.model.FeedSource;
 import org.bukkit.Material;
+import org.bukkit.block.TileState;
 import org.bukkit.block.data.Bisected;
+import org.bukkit.block.data.BlockData;
+import org.bukkit.block.data.type.Leaves;
+import org.bukkit.block.data.type.Piston;
+import org.bukkit.block.data.type.Stairs;
+import org.bukkit.block.data.type.TrapDoor;
 import org.bukkit.block.data.type.Bed;
 import org.bukkit.block.data.type.Sign;
 import org.bukkit.entity.Player;
@@ -95,14 +101,103 @@ public class InventoryUtil {
             return false;
         }
 
+        if (isExcludedMaterial(material)) {
+            return false;
+        }
+
+        // Allow specific decorative non-solid blocks that place safely as single blocks
+        // (they sit on top of the target and need no support/orientation handling).
+        // Carpets cover all 16 dyed colors plus MOSS_CARPET / PALE_MOSS_CARPET.
+        if (material == Material.AZALEA || material == Material.FLOWERING_AZALEA ||
+            material.name().contains("CARPET")) {
+            return true;
+        }
+
+        // Exclude air and replaceable blocks (these are targets, not placeable)
+        if (!material.isSolid() && !material.name().contains("GLASS") &&
+            !material.name().contains("FENCE") && !material.name().contains("PANE") &&
+            !material.name().contains("STAIRS") && !material.name().contains("SLAB")) {
+            // Allow glass, fences, stairs, and slabs even if they're not "solid"
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether the Builder's Wand may extend a clicked block by copying it.
+     *
+     * <p>The wand copies the clicked block's state, so anything that is only one part of a
+     * larger structure, or that carries more than its item does, must be refused: copying
+     * one half of a door or bed placed that half alone, and copying a chest placed a
+     * block-entity block from a bare item. Trapdoors are single blocks and stay allowed.
+     *
+     * @param data the clicked block's data
+     * @return true if the wand may place copies of it
+     */
+    public static boolean isWandSource(BlockData data) {
+        Material material = data.getMaterial();
+        if (!material.isItem()) {
+            return false;
+        }
+        if (data instanceof Bisected && !(data instanceof Stairs) && !(data instanceof TrapDoor)) {
+            return false;
+        }
+        if (data instanceof Bed) {
+            return false;
+        }
+        return !isExcludedMaterial(material) && !hasBlockEntity(material);
+    }
+
+    /**
+     * Returns a copy of a clicked block's data that is safe to place elsewhere: state that
+     * only makes sense where the original stands is reset.
+     */
+    public static BlockData sanitizeWandCopy(BlockData source) {
+        BlockData data = source.clone();
+        // An extended base without its head is a headless piston
+        if (data instanceof Piston piston) {
+            piston.setExtended(false);
+        }
+        // Natural leaves copied as-is would decay and drop saplings; placed leaves persist
+        if (data instanceof Leaves leaves) {
+            leaves.setPersistent(true);
+        }
+        return data;
+    }
+
+    private static boolean hasBlockEntity(Material material) {
+        try {
+            return material.createBlockData().createBlockState() instanceof TileState;
+        } catch (RuntimeException e) {
+            return true;
+        }
+    }
+
+    /** Whether a stack is a plain block item, safe to spend as building material. */
+    private static boolean isPlainStack(ItemStack stack, Material material) {
+        if (stack == null || stack.getType() != material) {
+            return false;
+        }
+        // Custom items (ExecutableItems, Nexo) share vanilla materials; never spend those
+        return !stack.hasItemMeta() || stack.getItemMeta().getPersistentDataContainer().isEmpty();
+    }
+
+    /** Public form of the plain-stack test for callers that consume blocks. */
+    public static boolean isPlainBlockStack(ItemStack stack, Material material) {
+        return isPlainStack(stack, material);
+    }
+
+    /** Materials never placed by a tool, whether from an item or copied from a block. */
+    private static boolean isExcludedMaterial(Material material) {
         // Exclude banners (can have complex NBT patterns)
         if (material.name().contains("BANNER")) {
-            return false;
+            return true;
         }
 
         // Exclude shulker boxes (all colors) - they can store items
         if (material.name().contains("SHULKER_BOX")) {
-            return false;
+            return true;
         }
 
         // Exclude specific tile entities, interactive blocks, and special items
@@ -147,26 +242,10 @@ public class InventoryUtil {
                  BROWN_CANDLE_CAKE, GREEN_CANDLE_CAKE, RED_CANDLE_CAKE, BLACK_CANDLE_CAKE,
             // Composter (fill level)
                  COMPOSTER:
+                return true;
+            default:
                 return false;
         }
-
-        // Allow specific decorative non-solid blocks that place safely as single blocks
-        // (they sit on top of the target and need no support/orientation handling).
-        // Carpets cover all 16 dyed colors plus MOSS_CARPET / PALE_MOSS_CARPET.
-        if (material == Material.AZALEA || material == Material.FLOWERING_AZALEA ||
-            material.name().contains("CARPET")) {
-            return true;
-        }
-
-        // Exclude air and replaceable blocks (these are targets, not placeable)
-        if (!material.isSolid() && !material.name().contains("GLASS") &&
-            !material.name().contains("FENCE") && !material.name().contains("PANE") &&
-            !material.name().contains("STAIRS") && !material.name().contains("SLAB")) {
-            // Allow glass, fences, stairs, and slabs even if they're not "solid"
-            return false;
-        }
-
-        return true;
     }
 
     /**
@@ -179,7 +258,7 @@ public class InventoryUtil {
     public static int countMaterial(Player player, Material material) {
         int count = 0;
         for (ItemStack slot : player.getInventory().getStorageContents()) {
-            if (slot != null && slot.getType() == material) {
+            if (isPlainStack(slot, material)) {
                 count += slot.getAmount();
             }
         }
