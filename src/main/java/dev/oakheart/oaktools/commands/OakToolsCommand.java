@@ -112,6 +112,16 @@ public class OakToolsCommand {
 
     // ===== Give =====
 
+    /**
+     * Gives the tool, dropping it at the player when the inventory is full. OakOverflow picks a
+     * dropped give up from there. Ignoring what addItem hands back deleted the tool.
+     */
+    private static void giveOrDrop(Player target, ItemStack tool) {
+        for (ItemStack left : target.getInventory().addItem(tool).values()) {
+            target.getWorld().dropItemNaturally(target.getLocation(), left);
+        }
+    }
+
     private int handleGive(CommandContext<CommandSourceStack> ctx, int durability, boolean silent) {
         CommandSender sender = ctx.getSource().getSender();
 
@@ -141,7 +151,7 @@ public class OakToolsCommand {
             }
 
             ItemStack tool = plugin.getItemFactory().createSickle(tier);
-            target.getInventory().addItem(tool);
+            giveOrDrop(target, tool);
 
             String displayName = plugin.getConfigManager().getSickleDisplayName(tier);
             // Strip MiniMessage tags for plain text in command feedback
@@ -179,7 +189,7 @@ public class OakToolsCommand {
 
         int damage = maxDurability - durability;
         ItemStack tool = plugin.getItemFactory().createTool(toolType, damage);
-        target.getInventory().addItem(tool);
+        giveOrDrop(target, tool);
 
         plugin.getMessageManager().sendCommand(sender, "give.success-sender",
                 Placeholder.unparsed("tool", toolType.getDisplayName()),

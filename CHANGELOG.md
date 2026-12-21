@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.3] - 2026-12-21
+
+### Fixed
+
+- **`/oaktools give` deleted the tool when the player's inventory was full.** Nothing handled
+  what did not fit, so a tool won from a crate with a full inventory was gone without a trace.
+  It is now dropped at the player, where OakOverflow picks it up.
+
 ## [2.6.2] - 2026-12-09
 
 ### Fixed
