@@ -6,6 +6,7 @@ import org.bukkit.Axis;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -122,7 +123,8 @@ public class WireframePreviewRenderer {
         Vector3f zAxis = new Vector3f(direction).cross(up).normalize();
         Vector3f xAxis = new Vector3f(direction).normalize();
         Vector3f yAxis = new Vector3f(zAxis).cross(xAxis).normalize();
-        Quaternionf rotation = new Quaternionf().lookAlong(new Vector3f(zAxis).mul(-1f), yAxis).conjugate();
+        // Built from the axes directly: lookAlong() turned the other way in JOML 1.10.9 (Minecraft 26.3).
+        Quaternionf rotation = new Quaternionf().setFromNormalized(new Matrix3f(xAxis, yAxis, zAxis));
 
         Matrix4f matrix = new Matrix4f()
                 .translate(p1)

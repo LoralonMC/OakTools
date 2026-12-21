@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.6.4] - 2026-12-21
+
+### Fixed
+
+- **The Builder's Wand outline was drawn in the wrong place on Minecraft 26.3** (`beam-type: text`).
+  Every line was shifted by its own length and the upright ones sank into the ground. 26.3 ships
+  JOML 1.10.9, where `lookAlong` turns the opposite way; the rotation no longer uses it.
+
 ## [2.6.3] - 2026-12-21
 
 ### Fixed
